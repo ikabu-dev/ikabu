@@ -97,14 +97,25 @@ export function layoutEmojiTextLines(
     measureText: (text: string) => number,
     opts: { width: number; maxLines: number; emojiWidth: number },
 ): EmojiTextToken[][] {
-    // 絵文字を含まない入力では、従来の折り返し (measureText(行 + 文字) > width) と同じ位置で折り返す
+    // 描画 (drawWrappedTextWithEmoji) は絵文字の位置で文字列を区切って fillText するため、
+    // 幅も同じ位置で区切って測る。区切らずにつなげて測ると、絵文字をはさむ文字の間のカーニングが
+    // 入る分だけ描画より狭く見積もり、幅を少し超える行ができる。
+    // 絵文字を含まない行は区切りがないので、従来の折り返し (measureText(行 + 文字) > width) と同じ位置で折り返す
     const lineWidth = (line: EmojiTextToken[]) => {
-        const emojiCount = line.filter((token) => token.svgPath !== null).length;
-        const text = line
-            .filter((token) => token.svgPath === null)
-            .map((token) => token.text)
-            .join('');
-        return emojiCount * opts.emojiWidth + measureText(text);
+        let width = 0;
+        let run = '';
+        for (const token of line) {
+            if (token.svgPath === null) {
+                run += token.text;
+                continue;
+            }
+            if (run !== '') {
+                width += measureText(run);
+                run = '';
+            }
+            width += opts.emojiWidth;
+        }
+        return run === '' ? width : width + measureText(run);
     };
 
     const lines: EmojiTextToken[][] = [[]];

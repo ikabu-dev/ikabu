@@ -81,6 +81,20 @@ describe('layoutEmojiTextLines', () => {
         expect(joinLines(layout('ab🔉c'))).toEqual(['ab', '🔉c']);
     });
 
+    it('絵文字をはさむ文字列は、描画と同じく絵文字の位置で区切って測る', () => {
+        // 隣り合う文字の組ごとに 2 だけ詰める、カーニングのある measureText
+        const kernedMeasureText = (s: string) =>
+            [...s].length * 10 - Math.max([...s].length - 1, 0) * 2;
+        const lines = layoutEmojiTextLines(toEmojiTextTokens('ab🔉cd'), kernedMeasureText, {
+            width: 54,
+            maxLines: 4,
+            emojiWidth: 20,
+        });
+
+        // つなげて測ると 'abcd' (34) + 20 = 54 で収まるが、描画では 'ab' (18) + 20 + 'cd' (18) = 56 になる
+        expect(joinLines(lines)).toEqual(['ab🔉c', 'd']);
+    });
+
     it('改行で次の行にする', () => {
         expect(joinLines(layout('a\nb'))).toEqual(['a', 'b']);
     });
